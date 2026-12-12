@@ -31,6 +31,9 @@ public class QrtzDto implements BaseDto, Serializable {
    */
   private Integer tenantId;
 
+  /** 指定租户名称。 */
+  private String tenantName;
+
   /**
    * 备注
    */

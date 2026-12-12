@@ -2,6 +2,7 @@ package com.lframework.starter.web.inner.impl;
 
 import cn.hutool.core.exceptions.UtilException;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.github.pagehelper.PageInfo;
 import com.lframework.starter.common.constants.StringPool;
 import com.lframework.starter.common.exceptions.impl.DefaultClientException;
@@ -16,9 +17,11 @@ import com.lframework.starter.web.core.utils.PageResultUtil;
 import com.lframework.starter.web.core.components.qrtz.QrtzHandler;
 import com.lframework.starter.web.core.components.qrtz.DynamicQrtzJob;
 import com.lframework.starter.web.inner.dto.qrtz.QrtzDto;
+import com.lframework.starter.web.inner.entity.Tenant;
 import com.lframework.starter.web.inner.enums.system.QrtzJobType;
 import com.lframework.starter.web.inner.mappers.QrtzMapper;
 import com.lframework.starter.web.inner.service.QrtzService;
+import com.lframework.starter.web.inner.service.TenantService;
 import com.lframework.starter.web.inner.vo.qrtz.CreateQrtzVo;
 import com.lframework.starter.web.inner.vo.qrtz.QueryQrtzVo;
 import com.lframework.starter.web.inner.vo.qrtz.UpdateQrtzVo;
@@ -26,6 +29,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.JobDetail;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +50,9 @@ public class QrtzServiceImpl implements QrtzService {
   @Autowired
   private QrtzMapper qrtzMapper;
 
+  @Autowired
+  private TenantService tenantService;
+
   @Override
   public PageResult<QrtzDto> query(Integer pageIndex, Integer pageSize, QueryQrtzVo vo) {
 
@@ -56,9 +65,25 @@ public class QrtzServiceImpl implements QrtzService {
 
     List<QrtzDto> datas = qrtzMapper.query(vo);
     PageResult<QrtzDto> pageResult = PageResultUtil.convert(new PageInfo<>(datas));
-    datas.stream().forEach(this::renderDto);
+    datas.forEach(this::renderDto);
+    fillTenantNames(datas);
 
     return pageResult;
+  }
+
+  /** 批量查询当前页任务所指定的租户名称。 */
+  private void fillTenantNames(List<QrtzDto> jobs) {
+    Set<Integer> ids = jobs.stream().map(QrtzDto::getTenantId).filter(Objects::nonNull)
+        .collect(Collectors.toSet());
+    if (ids.isEmpty()) {
+      return;
+    }
+
+    Map<Integer, String> names = tenantService.list(Wrappers.lambdaQuery(Tenant.class)
+            .select(Tenant::getId, Tenant::getName)
+            .in(Tenant::getId, ids))
+        .stream().collect(Collectors.toMap(Tenant::getId, Tenant::getName));
+    jobs.forEach(job -> job.setTenantName(names.get(job.getTenantId())));
   }
 
   @Override

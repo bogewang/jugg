@@ -20,6 +20,14 @@ public class QueryQrtzBo extends BaseBo<QrtzDto> {
   @ApiModelProperty("分组")
   private String group;
 
+  /** 指定租户ID。 */
+  @ApiModelProperty("指定租户ID")
+  private Integer tenantId;
+
+  /** 指定租户名称。 */
+  @ApiModelProperty("指定租户名称")
+  private String tenantName;
+
   /**
    * 备注
    */
